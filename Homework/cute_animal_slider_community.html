@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘의 귀여운 동물</title>
+    <script src="https://code.jquery.com/jquery-4.0.0.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Malgun Gothic", sans-serif;
+            color: #493d45;
+            background: #fff8fb;
+        }
+        header {
+            padding: 22px 16px;
+            text-align: center;
+            background: #ffdce9;
+        }
+        header h1 { margin: 0 0 8px; color: #8b4968; }
+        header p { margin: 0; }
+        nav {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px;
+            background: #fff;
+            border-bottom: 1px solid #f0dce5;
+        }
+        nav a {
+            padding: 9px 14px;
+            border-radius: 18px;
+            color: #8b4968;
+            text-decoration: none;
+            background: #fff0f5;
+        }
+        nav a:hover { background: #ffdce9; }
+        .page-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 250px;
+            gap: 20px;
+            width: min(1050px, calc(100% - 30px));
+            margin: 24px auto;
+        }
+        main, aside {
+            min-width: 0;
+            padding: 20px;
+            background: white;
+            border: 1px solid #f1dce5;
+            border-radius: 16px;
+        }
+        h2 { margin-top: 0; color: #8b4968; }
+        .filter-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        select, input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e5c7d4;
+            border-radius: 9px;
+            font: inherit;
+        }
+        .filter-row select { width: auto; min-width: 150px; }
+        [data-role="slider"] {
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            height: 300px;
+            border-radius: 12px;
+            background: #f8edf2;
+        }
+        [data-role="slider"] > .container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 300px;
+        }
+        .item {
+            float: left;
+            height: 300px;
+            padding: 14px;
+            text-align: center;
+        }
+        .item img {
+            width: 100%;
+            height: 205px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+        .item h3 { margin: 9px 0 4px; }
+        .item p { margin: 0; }
+        .slider-controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 12px 0 22px;
+        }
+        button {
+            padding: 10px 16px;
+            border: 0;
+            border-radius: 9px;
+            color: white;
+            background: #c56f94;
+            font: inherit;
+            cursor: pointer;
+        }
+        button:hover { background: #a94f77; }
+        .favorite-button {
+            margin-top: 8px;
+            padding: 7px 12px;
+            background: #f3a5c1;
+        }
+        .post-form label {
+            display: block;
+            margin: 12px 0 6px;
+            font-weight: bold;
+        }
+        textarea { min-height: 90px; resize: vertical; }
+        #form-message { min-height: 22px; color: #a34f76; }
+        .post {
+            margin-top: 10px;
+            padding: 12px;
+            border-radius: 10px;
+            background: #fff3f7;
+            overflow-wrap: anywhere;
+        }
+        .post p { margin: 6px 0 0; white-space: pre-wrap; }
+        aside section { margin-bottom: 22px; }
+        aside ul { padding-left: 20px; line-height: 1.9; }
+        .side-count { color: #a34f76; font-size: 24px; font-weight: bold; }
+        footer {
+            padding: 20px;
+            text-align: center;
+            color: #8d7a84;
+        }
+        @media (max-width: 720px) {
+            .page-layout { grid-template-columns: 1fr; }
+            [data-role="slider"] { height: 280px; }
+            [data-role="slider"] > .container, .item { height: 280px; }
+            .item img { height: 185px; }
+        }
+    </style>
+
+    <script>
+        $(document).ready(function () {
+            // 기존 슬라이더의 기본 구조와 동작을 유지합니다.
+            let width = 500;
+            let height = 300;
+            let $slider = $('[data-role="slider"]');
+            let count = $slider.find('div.item').length;
+            let currentPage = 0;
+
+            // 화면 크기에 맞춰 슬라이드 한 장의 너비를 정합니다.
+            function setSliderSize() {
+                width = $slider.width();
+                $slider.css({ height: height });
+                $slider.find('.container').css({
+                    position: 'absolute',
+                    width: count * width,
+                    height: height
+                });
+                $slider.find('.item').css({
+                    width: width,
+                    height: height,
+                    float: 'left'
+                });
+                $slider.find('.container').css({
+                    left: -currentPage * width
+                });
+            }
+            setSliderSize();
+            $(window).on('resize', setSliderSize);
+
+            function changePage() {
+                $slider.children('.container').stop().animate({
+                    left: -currentPage * width
+                }, 400);
+            }
+
+            // [이벤트 1: click] 이전/다음 버튼 선택자에 등록합니다.
+            // 클릭하면 currentPage를 바꾸고 슬라이더 위치가 이동합니다.
+            $('#left-button').on('click', function () {
+                if (currentPage > 0) {
+                    currentPage--;
+                    changePage();
+                }
+            });
+            $('#right-button').on('click', function () {
+                if (currentPage < count - 1) {
+                    currentPage++;
+                    changePage();
+                }
+            });
+
+            // [이벤트 2: change] #animal-filter 드롭다운의 선택이 바뀌면
+            // 선택한 동물에 해당하는 슬라이드로 이동합니다.
+            $('#animal-filter').on('change', function () {
+                let selected = $(this).val();
+                let targetPage = $('.item[data-animal="' + selected + '"]').index();
+
+                if (selected === 'all') {
+                    currentPage = 0;
+                } else if (targetPage >= 0) {
+                    currentPage = targetPage;
+                }
+                changePage();
+            });
+
+            // [이벤트 3: input] #animal-search 검색창 입력을 감지합니다.
+            // 검색어와 일치하는 동물 슬라이드가 있는지 찾아 해당 슬라이드로 이동합니다.
+            $('#animal-search').on('input', function () {
+                let keyword = $(this).val().trim().toLowerCase();
+                if (keyword === '') return;
+
+                $('.item').each(function (index) {
+                    let text = $(this).text().toLowerCase();
+                    if (text.includes(keyword)) {
+                        currentPage = index;
+                        $('#animal-filter').val($(this).data('animal'));
+                        changePage();
+                        return false;
+                    }
+                });
+            });
+
+            // [이벤트 4: click] 찜 버튼 클릭 시 버튼 문구와 찜 개수를 변경합니다.
+            // document에 위임 등록하여 여러 찜 버튼을 하나의 이벤트 처리기로 관리합니다.
+            $(document).on('click', '.favorite-button', function () {
+                let $button = $(this);
+                $button.toggleClass('is-favorite');
+
+                if ($button.hasClass('is-favorite')) {
+                    $button.text('♥ 찜 완료');
+                } else {
+                    $button.text('♡ 찜하기');
+                }
+
+                let favorites = $('.favorite-button.is-favorite').length;
+                $('#favorite-count').text(favorites);
+            });
+
+            // [이벤트 5: submit] #post-form 글 등록을 처리합니다.
+            // 빈 값, 글자 수 초과, URL/태그 등 부적절한 입력을 확인한 뒤
+            // 입력한 글은 .text()로 출력하여 HTML 코드가 실행되지 않게 합니다.
+            $('#post-form').on('submit', function (event) {
+                event.preventDefault();
+
+                let nickname = $('#nickname').val().trim();
+                let content = $('#post-content').val().trim();
+
+                if (nickname === '' || content === '') {
+                    $('#form-message').text('닉네임과 감상 내용을 모두 입력해 주세요.');
+                    return;
+                }
+
+                if (nickname.length > 12 || content.length > 200) {
+                    $('#form-message').text('닉네임은 12자, 감상은 200자 이하로 입력해 주세요.');
+                    return;
+                }
+
+                if (/<[^>]*>|https?:\/\//i.test(nickname + ' ' + content)) {
+                    $('#form-message').text('HTML 태그나 외부 링크는 입력할 수 없습니다.');
+                    return;
+                }
+
+                let $post = $('<article class="post"></article>');
+                $('<strong></strong>').text(nickname + '님의 감상').appendTo($post);
+                $('<p></p>').text(content).appendTo($post);
+                $('#post-list').prepend($post);
+
+                $('#form-message').text('감상이 등록되었습니다!');
+                $('#post-form')[0].reset();
+                $('#post-count').text($('.post').length);
+            });
+        });
+    </script>
+</head>
+<body>
+    <header>
+        <h1>🐾 오늘의 귀여운 동물</h1>
+        <p>귀여운 사진을 구경하고 나만의 감상을 나눠 보세요!</p>
+    </header>
+
+    <!-- 기본 메뉴 구조를 동물 사진 주제에 맞게 변경했습니다. -->
+    <nav>
+        <a href="#home">홈</a>
+        <a href="#animal-section">동물 사진</a>
+        <a href="#post-section">감상 나누기</a>
+        <a href="#sidebar">나의 찜 목록</a>
+    </nav>
+
+    <div class="page-layout" id="home">
+        <main>
+            <section id="animal-section">
+                <h2>귀여운 사진 둘러보기</h2>
+
+                <div class="filter-row">
+                    <label for="animal-filter">동물 종류</label>
+                    <select id="animal-filter">
+                        <option value="all">전체 보기</option>
+                        <option value="cat">고양이</option>
+                        <option value="dog">강아지</option>
+                        <option value="rabbit">토끼</option>
+                    </select>
+                    <input type="text" id="animal-search" placeholder="동물 이름 검색">
+                </div>
+
+                <!-- 기존 data-role / container / item 슬라이더 구조 -->
+                <div data-role="slider" data-width="500" data-height="300">
+                    <div class="container">
+                        <div class="item" data-animal="cat">
+                            <img src="https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800" alt="귀여운 고양이">
+                            <h3>말랑말랑 고양이</h3>
+                            <p>동그란 눈이 매력적인 고양이</p>
+                            <button type="button" class="favorite-button">♡ 찜하기</button>
+                        </div>
+                        <div class="item" data-animal="dog">
+                            <img src="https://images.unsplash.com/photo-1517849845537-4d257902454a?w=800" alt="귀여운 강아지">
+                            <h3>해맑은 강아지</h3>
+                            <p>보기만 해도 기분이 좋아지는 친구</p>
+                            <button type="button" class="favorite-button">♡ 찜하기</button>
+                        </div>
+                        <div class="item" data-animal="rabbit">
+                            <img src="https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=800" alt="귀여운 토끼">
+                            <h3>복슬복슬 토끼</h3>
+                            <p>폭신한 털과 긴 귀가 사랑스러운 토끼</p>
+                            <button type="button" class="favorite-button">♡ 찜하기</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="slider-controls">
+                    <button type="button" id="left-button">← 이전</button>
+                    <button type="button" id="right-button">다음 →</button>
+                </div>
+            </section>
+
+            <section id="post-section" class="post-form">
+                <h2>나의 감상 등록하기</h2>
+                <form id="post-form" novalidate>
+                    <label for="nickname">닉네임</label>
+                    <input type="text" id="nickname" maxlength="12" placeholder="닉네임을 입력하세요">
+
+                    <label for="post-content">사진을 보고 든 생각</label>
+                    <textarea id="post-content" maxlength="200" placeholder="귀여운 사진에 대한 감상을 적어 주세요."></textarea>
+
+                    <p id="form-message" aria-live="polite"></p>
+                    <button type="submit">감상 등록</button>
+                </form>
+
+                <h2 style="margin-top:24px;">친구들의 감상</h2>
+                <div id="post-list">
+                    <article class="post">
+                        <strong>솜사탕님의 감상</strong>
+                        <p>아기 토끼가 너무 귀여워요! 오늘의 힐링 사진입니다.</p>
+                    </article>
+                </div>
+            </section>
+        </main>
+
+        <aside id="sidebar">
+            <section>
+                <h2>♥ 나의 찜 목록</h2>
+                <p>찜한 사진</p>
+                <div class="side-count"><span id="favorite-count">0</span>개</div>
+                <p>마음에 드는 사진의 찜하기 버튼을 눌러 보세요.</p>
+            </section>
+
+            <section>
+                <h2>📌 이용 안내</h2>
+                <ul>
+                    <li>드롭다운으로 동물 선택</li>
+                    <li>검색창으로 동물 찾기</li>
+                    <li>좌우 버튼으로 사진 이동</li>
+                    <li>감상은 200자 이내로 작성</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>📝 등록된 글</h2>
+                <p><span id="post-count">1</span>개의 감상이 있어요.</p>
+            </section>
+        </aside>
+    </div>
+
+    <footer>귀여운 동물 사진 추천 페이지 · jQuery 이벤트 실습</footer>
+</body>
+</html>

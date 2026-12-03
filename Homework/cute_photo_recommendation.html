@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>귀여운 사진 추천 페이지</title>
+
+    <!-- jQuery 라이브러리 -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Malgun Gothic", sans-serif;
+            background: #fff8fb;
+            color: #493d45;
+        }
+
+        header {
+            padding: 30px 16px;
+            text-align: center;
+            background: #ffdce9;
+        }
+
+        header h1 { margin: 0 0 8px; color: #8b4968; }
+        header p { margin: 0; }
+
+        main {
+            width: min(1000px, calc(100% - 32px));
+            margin: 28px auto;
+        }
+
+        .search-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: end;
+            padding: 18px;
+            background: white;
+            border: 1px solid #f4d6e2;
+            border-radius: 16px;
+        }
+
+        .field { flex: 1 1 220px; }
+        label { display: block; margin-bottom: 7px; font-weight: bold; }
+
+        input, select {
+            width: 100%;
+            min-height: 44px;
+            padding: 10px 12px;
+            border: 1px solid #e5c7d4;
+            border-radius: 10px;
+            background: #fff;
+            font-size: 15px;
+        }
+
+        .favorite-summary {
+            margin: 18px 2px;
+            font-weight: bold;
+            color: #a34f76;
+        }
+
+        .photo-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+        }
+
+        .photo-card {
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid #f1dce5;
+            border-radius: 16px;
+            box-shadow: 0 4px 14px rgba(115, 70, 90, .08);
+        }
+
+        .photo-card img {
+            display: block;
+            width: 100%;
+            height: 190px;
+            object-fit: cover;
+            background: #f7edf1;
+        }
+
+        .card-content { padding: 14px; }
+        .card-content h2 { margin: 0 0 6px; font-size: 19px; }
+        .card-content p { margin: 0 0 12px; color: #766671; }
+
+        .favorite-button {
+            width: 100%;
+            padding: 10px;
+            border: 0;
+            border-radius: 10px;
+            background: #ffe4ee;
+            color: #994e70;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .favorite-button.is-favorite {
+            background: #e98caf;
+            color: white;
+        }
+
+        .empty-message {
+            display: none;
+            padding: 30px;
+            text-align: center;
+            background: white;
+            border-radius: 14px;
+        }
+
+        footer {
+            padding: 22px;
+            text-align: center;
+            color: #8d7a84;
+            font-size: 13px;
+        }
+    </style>
+
+    <script>
+        $(document).ready(function () {
+
+            // [선택자: #animal-search] 검색창에 입력할 때마다(input)
+            // 카드의 동물 이름과 설명에 검색어가 포함되는지 확인해 화면을 필터링합니다.
+            $("#animal-search").on("input", function () {
+                filterPhotos();
+            });
+
+            // [선택자: #animal-filter] 드롭다운 선택이 바뀌면(change)
+            // 선택한 동물 종류에 맞는 사진만 화면에 표시합니다.
+            $("#animal-filter").on("change", function () {
+                filterPhotos();
+            });
+
+            // 검색어와 드롭다운 조건을 함께 적용하는 함수
+            function filterPhotos() {
+                let keyword = $("#animal-search").val().toLowerCase().trim();
+                let selectedAnimal = $("#animal-filter").val();
+                let visibleCount = 0;
+
+                $(".photo-card").each(function () {
+                    let $card = $(this);
+                    let animal = $card.data("animal");
+                    let searchableText = $card.text().toLowerCase();
+
+                    let matchesKeyword = searchableText.includes(keyword);
+                    let matchesAnimal = selectedAnimal === "all" ||
+                                        animal === selectedAnimal;
+
+                    // 두 조건을 모두 만족하는 카드만 보이게 합니다.
+                    if (matchesKeyword && matchesAnimal) {
+                        $card.show();
+                        visibleCount++;
+                    } else {
+                        $card.hide();
+                    }
+                });
+
+                // 표시할 카드가 없으면 안내 문구를 보여줍니다.
+                if (visibleCount === 0) {
+                    $("#empty-message").show();
+                } else {
+                    $("#empty-message").hide();
+                }
+            }
+
+            // [선택자: document + .favorite-button] 찜 버튼 클릭(click)을 이벤트 위임으로 처리합니다.
+            // 클릭한 버튼의 찜 상태를 바꾸고, 전체 찜 개수를 다시 계산해 화면에 표시합니다.
+            $(document).on("click", ".favorite-button", function () {
+                let $button = $(this);
+                let isFavorite = $button.hasClass("is-favorite");
+
+                if (isFavorite) {
+                    $button.removeClass("is-favorite")
+                           .text("♡ 찜하기");
+                } else {
+                    $button.addClass("is-favorite")
+                           .text("♥ 찜 완료");
+                }
+
+                // 찜 완료 상태인 버튼의 개수를 세어 상단 숫자를 갱신합니다.
+                let favoriteCount = $(".favorite-button.is-favorite").length;
+                $("#favorite-count").text(favoriteCount);
+            });
+
+        });
+    </script>
+</head>
+
+<body>
+    <header>
+        <h1>🐾 오늘의 귀여운 사진</h1>
+        <p>마음에 드는 동물을 검색하고 나만의 사진을 찜해 보세요!</p>
+    </header>
+
+    <main>
+        <!-- 검색창과 드롭다운: 기본 HTML 구조를 유지한 검색 영역 -->
+        <section class="search-panel">
+            <div class="field">
+                <label for="animal-search">동물 검색</label>
+                <input type="text" id="animal-search" placeholder="예: 아기 고양이, 강아지">
+            </div>
+
+            <div class="field">
+                <label for="animal-filter">동물 종류</label>
+                <select id="animal-filter">
+                    <option value="all">전체 동물</option>
+                    <option value="cat">고양이</option>
+                    <option value="dog">강아지</option>
+                    <option value="rabbit">토끼</option>
+                </select>
+            </div>
+        </section>
+
+        <p class="favorite-summary">
+            ♥ 내가 찜한 사진: <span id="favorite-count">0</span>개
+        </p>
+
+        <section class="photo-list" id="photo-list">
+            <article class="photo-card" data-animal="cat">
+                <img src="https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=700" alt="귀여운 고양이">
+                <div class="card-content">
+                    <h2>말랑말랑 고양이</h2>
+                    <p>동그란 눈이 매력적인 고양이</p>
+                    <button type="button" class="favorite-button">♡ 찜하기</button>
+                </div>
+            </article>
+
+            <article class="photo-card" data-animal="dog">
+                <img src="https://images.unsplash.com/photo-1517849845537-4d257902454a?w=700" alt="귀여운 강아지">
+                <div class="card-content">
+                    <h2>해맑은 강아지</h2>
+                    <p>보기만 해도 기분이 좋아지는 친구</p>
+                    <button type="button" class="favorite-button">♡ 찜하기</button>
+                </div>
+            </article>
+
+            <article class="photo-card" data-animal="rabbit">
+                <img src="https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=700" alt="귀여운 토끼">
+                <div class="card-content">
+                    <h2>복슬복슬 토끼</h2>
+                    <p>긴 귀와 폭신한 털을 가진 토끼</p>
+                    <button type="button" class="favorite-button">♡ 찜하기</button>
+                </div>
+            </article>
+
+            <article class="photo-card" data-animal="cat">
+                <img src="https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=700" alt="편안하게 쉬는 고양이">
+                <div class="card-content">
+                    <h2>나른한 아기 고양이</h2>
+                    <p>햇살 아래에서 쉬고 있는 고양이</p>
+                    <button type="button" class="favorite-button">♡ 찜하기</button>
+                </div>
+            </article>
+
+            <article class="photo-card" data-animal="dog">
+                <img src="https://images.unsplash.com/photo-1552053831-71594a27632d?w=700" alt="웃는 강아지">
+                <div class="card-content">
+                    <h2>웃는 골든 리트리버</h2>
+                    <p>포근한 미소를 가진 강아지</p>
+                    <button type="button" class="favorite-button">♡ 찜하기</button>
+                </div>
+            </article>
+
+            <article class="photo-card" data-animal="rabbit">
+                <img src="https://images.unsplash.com/photo-1535241749838-299277b6305f?w=700" alt="작고 귀여운 토끼">
+                <div class="card-content">
+                    <h2>꼬마 토끼</h2>
+                    <p>작은 몸집이 사랑스러운 토끼</p>
+                    <button type="button" class="favorite-button">♡ 찜하기</button>
+                </div>
+            </article>
+        </section>
+
+        <p class="empty-message" id="empty-message">
+            검색 결과가 없어요. 다른 동물 이름으로 검색해 보세요!
+        </p>
+    </main>
+
+    <footer>
+        jQuery .on() 이벤트 실습 · 귀여운 사진 추천 페이지
+    </footer>
+</body>
+</html>
